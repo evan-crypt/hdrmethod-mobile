@@ -1,7 +1,6 @@
 import { canUseMultithreadCore, terminateFFmpeg } from "./ffmpeg.js";
 import { analyzeVideo } from "./video-analyzer.js";
 import { processHDR10FFmpeg } from "./hdr-processor.js";
-import { IN_APP, IS_ANDROID_APP, keepAwake, saveToDevice } from "./native.js";
 import { MAX_FFMPEG_INPUT_BYTES, getHDR10OutputDimensions, isCancelError } from "./hdr-common.js";
 import {
   formatBytes,
@@ -67,8 +66,6 @@ const state = {
   metadata: null,
   sourceUrl: null,
   outputUrl: null,
-  outputBlob: null,
-  saving: false,
   busy: false,
   generation: 0,
   startedAt: null,
@@ -134,7 +131,6 @@ function updateElapsed() {
 
 function setBusy(busy) {
   state.busy = busy;
-  keepAwake(busy);
   elements.startButton.disabled = busy || !isConvertible();
   elements.chooseButton.disabled = busy;
   elements.removeFile.disabled = busy;
@@ -177,7 +173,6 @@ function encoderAvailable() {
 function clearOutput() {
   if (state.outputUrl) URL.revokeObjectURL(state.outputUrl);
   state.outputUrl = null;
-  state.outputBlob = null;
   elements.exportPreview.removeAttribute("src");
   elements.exportPreview.load();
   elements.downloadButton.removeAttribute("href");
@@ -241,9 +236,7 @@ function updateCompatibilityState() {
       elements.processMessage.textContent = "The video dimensions could not be read from this file.";
     } else if (!canEncode) {
       setStatus("Browser not supported");
-      elements.processMessage.textContent = IN_APP
-        ? "This device's web engine can't run the multithreaded encoder. Update the system WebView or iOS and try again."
-        : "Open this page in Chrome, Edge or Safari (not inside another app) to convert.";
+      elements.processMessage.textContent = "Open this page in Chrome, Edge or Safari (not inside another app) to convert.";
     } else {
       setStatus("Unsupported input");
       elements.processMessage.textContent = "This video is already HDR. Enable force processing to convert it anyway.";
@@ -387,26 +380,6 @@ async function convert({ file, metadata, intensity, forceColorMetadata, signal, 
   });
 }
 
-async function saveOutput(event) {
-  if (!IS_ANDROID_APP || !state.outputBlob) return;
-  event.preventDefault();
-  if (state.saving) return;
-  state.saving = true;
-  const button = elements.downloadButton;
-  const label = button.textContent;
-  try {
-    const place = await saveToDevice(state.outputBlob, button.download, (part) => {
-      button.textContent = `Saving ${Math.round(part * 100)}%`;
-    });
-    showToast(`Saved to ${place}`, "info");
-  } catch (error) {
-    showToast(error?.message || String(error));
-  } finally {
-    button.textContent = label;
-    state.saving = false;
-  }
-}
-
 async function startProcessing() {
   if (state.busy || !isConvertible()) return;
   const generation = ++state.generation;
@@ -432,8 +405,7 @@ async function startProcessing() {
     });
     if (generation !== state.generation) return;
     setStatus("Finalizing output", "active");
-    state.outputBlob = new Blob([output], { type: "video/mp4" });
-    state.outputUrl = URL.createObjectURL(state.outputBlob);
+    state.outputUrl = URL.createObjectURL(new Blob([output], { type: "video/mp4" }));
     const outputFilename = `${safeOutputBaseName(file.name)}_HDR10.mp4`;
     elements.exportPreview.src = state.outputUrl;
     elements.outputName.textContent = outputFilename;
@@ -546,7 +518,6 @@ elements.removeFile.addEventListener("click", () => {
   clearFileState();
 });
 elements.startButton.addEventListener("click", startProcessing);
-elements.downloadButton.addEventListener("click", saveOutput);
 elements.cancelButton.addEventListener("click", cancelProcessing);
 elements.supportDialogClose.addEventListener("click", closeSupportDialog);
 elements.supportDialog.addEventListener("click", (event) => {
@@ -621,22 +592,3 @@ window.addEventListener("beforeunload", () => {
 updateIntensity();
 updateComparison();
 
-// Videos shared to the Android app from other apps.
-async function openShared() {
-  const name = globalThis.HDRBridge?.sharedName?.();
-  if (!name || state.busy) return;
-  try {
-    const response = await fetch(`./shared?t=${Date.now()}`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    selectFile(new File([blob], name, { type: blob.type || "video/mp4" }));
-  } catch (error) {
-    console.error("Opening the shared video failed.", error);
-    showToast("The shared video could not be opened.");
-  }
-}
-
-if (IS_ANDROID_APP) {
-  globalThis.hdrOpenShared = openShared;
-  openShared();
-}

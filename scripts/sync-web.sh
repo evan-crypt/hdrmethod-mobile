@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the web app and the FFmpeg cores into a native project.
+# Copies the conversion engine and the FFmpeg cores into a native project.
 set -euo pipefail
 
 dest="${1:?usage: sync-web.sh <dest>}"
@@ -9,8 +9,8 @@ cache="${CORE_CACHE:-$root/.core-cache}"
 
 rm -rf "$dest"
 mkdir -p "$dest"
-cp "$root/index.html" "$root/icon.svg" "$dest/"
-cp -R "$root/css" "$root/js" "$dest/"
+cp "$root/engine.html" "$dest/"
+cp -R "$root/js" "$dest/"
 
 for pkg in core-mt core; do
   dir="$cache/$pkg-$version"

@@ -1,18 +1,21 @@
+import AVFoundation
 import SwiftUI
 
 @main
 struct HDRPatcherApp: App {
+    init() {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    }
+
     var body: some Scene {
         WindowGroup {
-            WebView()
-                .ignoresSafeArea()
-                .background(Color(red: 0.047, green: 0.047, blue: 0.051))
+            ContentView()
+                .tint(.amber)
                 .preferredColorScheme(.dark)
         }
     }
 }
 
-struct WebView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> WebViewController { WebViewController() }
-    func updateUIViewController(_ controller: WebViewController, context: Context) {}
+extension Color {
+    static let amber = Color(red: 0.95, green: 0.71, blue: 0.27)
 }

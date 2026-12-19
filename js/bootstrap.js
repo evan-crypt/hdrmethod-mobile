@@ -4,8 +4,6 @@
 // browsers, private windows), everything still works.
 
 const RELOAD_KEY = "hdr-patcher-coi-reload";
-const IN_APP = /HDRPatcherApp\//.test(navigator.userAgent);
-if (IN_APP) document.documentElement.classList.add("in-app");
 
 function withTimeout(promise, milliseconds) {
   let timer;
@@ -41,8 +39,6 @@ function writeReloadFlag(value) {
 }
 
 async function enableCrossOriginIsolation() {
-  // The app shells send the isolation headers themselves.
-  if (IN_APP) return;
   if (globalThis.crossOriginIsolated) {
     writeReloadFlag(null);
     return;

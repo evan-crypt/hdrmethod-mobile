@@ -7,7 +7,9 @@
 	objects = {
 /* Begin PBXBuildFile section */
 		80B40DD461DC991525EB1139 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0104EEA69BD8EED54BBDA5AC /* App.swift */; };
-		96196B44B5E3C99A61CB9D7A /* WebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 697B8727C409DD3DFA6A25AC /* WebViewController.swift */; };
+		62ADFAF7EDC910F8379C61C6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A4C8F32E95A9FD25E99B0F8 /* ContentView.swift */; };
+		4C5C827A70289F1186B5C4BB /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE47975BDEAD24983F7596D /* Engine.swift */; };
+		154B3AC991E8535A9E042CB3 /* Players.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9FE8BCAAC0D100C4814D62 /* Players.swift */; };
 		F0FEA1120B3F51E5B9847E31 /* SchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02D4F3BB341A60366CA813F /* SchemeHandler.swift */; };
 		6EBA198F7452D9EBD1347D80 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7A010ECED512988B05B9DF7D /* AppIcon.icon */; };
 		121B2F4179DFD18DB91D6010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 42D35BC73752536E532BE199 /* Assets.xcassets */; };
@@ -17,7 +19,9 @@
 /* Begin PBXFileReference section */
 		7F6D01D6546BCD07518D8398 /* HDRPatcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HDRPatcher.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0104EEA69BD8EED54BBDA5AC /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
-		697B8727C409DD3DFA6A25AC /* WebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewController.swift; sourceTree = "<group>"; };
+		1A4C8F32E95A9FD25E99B0F8 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		8AE47975BDEAD24983F7596D /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		0D9FE8BCAAC0D100C4814D62 /* Players.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Players.swift; sourceTree = "<group>"; };
 		F02D4F3BB341A60366CA813F /* SchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemeHandler.swift; sourceTree = "<group>"; };
 		7A010ECED512988B05B9DF7D /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		42D35BC73752536E532BE199 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -48,7 +52,9 @@
 			isa = PBXGroup;
 			children = (
 				0104EEA69BD8EED54BBDA5AC /* App.swift */,
-				697B8727C409DD3DFA6A25AC /* WebViewController.swift */,
+				1A4C8F32E95A9FD25E99B0F8 /* ContentView.swift */,
+				8AE47975BDEAD24983F7596D /* Engine.swift */,
+				0D9FE8BCAAC0D100C4814D62 /* Players.swift */,
 				F02D4F3BB341A60366CA813F /* SchemeHandler.swift */,
 				7A010ECED512988B05B9DF7D /* AppIcon.icon */,
 				42D35BC73752536E532BE199 /* Assets.xcassets */,
@@ -133,7 +139,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				80B40DD461DC991525EB1139 /* App.swift in Sources */,
-				96196B44B5E3C99A61CB9D7A /* WebViewController.swift in Sources */,
+				62ADFAF7EDC910F8379C61C6 /* ContentView.swift in Sources */,
+				4C5C827A70289F1186B5C4BB /* Engine.swift in Sources */,
+				154B3AC991E8535A9E042CB3 /* Players.swift in Sources */,
 				F0FEA1120B3F51E5B9847E31 /* SchemeHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -152,7 +160,7 @@
 				ENABLE_TESTABILITY = YES;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -172,7 +180,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_NO_COMMON_BLOCKS = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;

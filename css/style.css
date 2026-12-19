@@ -193,16 +193,6 @@ footer {
   footer { flex-direction: column; gap: 6px; }
 }
 
-/* Native app shells */
-.in-app body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior-y: none; }
-.in-app .navigation, .in-app footer { display: none; }
-.in-app main, .in-app .topbar { width: auto; margin: 0; padding-left: calc(16px + var(--safe-left)); padding-right: calc(16px + var(--safe-right)); }
-.in-app .topbar { padding-top: calc(12px + var(--safe-top)); }
-.in-app .hero { padding: 20px 0 16px; }
-.in-app .workspace { padding-bottom: calc(24px + var(--safe-bottom)); max-width: 720px; margin: 0 auto; }
-.in-app .hero, .in-app .topbar > * { max-width: 720px; }
-@media (min-width: 752px) { .in-app .hero, .in-app .topbar { margin-left: auto; margin-right: auto; max-width: 752px; } }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
