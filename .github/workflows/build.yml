@@ -37,7 +37,7 @@ jobs:
           key: ffmpeg-core-0.12.10
 
       - name: Install SDK packages
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
 
       - name: Copy web app
         run: ./scripts/sync-web.sh android/app/src/main/assets/www

@@ -9,6 +9,7 @@ final class Players {
     let original: AVPlayer
     private(set) var result: AVPlayer?
     private(set) var playing = false
+    private(set) var aspect: CGFloat = 16 / 9
     @ObservationIgnored private var observer: NSObjectProtocol?
 
     init(url: URL) {
@@ -21,6 +22,15 @@ final class Players {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.restart() }
         }
+        Task { await measure(url) }
+    }
+
+    private func measure(_ url: URL) async {
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let loaded = try? await track.load(.naturalSize, .preferredTransform) else { return }
+        let rect = CGRect(origin: .zero, size: loaded.0).applying(loaded.1)
+        if rect.width > 0, rect.height > 0 { aspect = abs(rect.width / rect.height) }
     }
 
     func setResult(_ url: URL?) {

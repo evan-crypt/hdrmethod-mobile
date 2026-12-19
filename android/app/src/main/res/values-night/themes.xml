@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.HDRPatcher" parent="android:Theme.Material.NoActionBar" />
+</resources>

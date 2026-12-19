@@ -1,110 +1,52 @@
 package app.hdrpatcher
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import java.io.ByteArrayInputStream
-import java.io.IOException
-import java.net.URLConnection
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : ComponentActivity() {
-    private lateinit var web: WebView
-    private var fileCallback: ValueCallback<Array<Uri>>? = null
-    var shared: Uri? = null
-        private set
+    private lateinit var engine: Engine
+    private var shared by mutableStateOf<Uri?>(null)
 
-    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data
-        fileCallback?.onReceiveValue(if (result.resultCode == RESULT_OK && uri != null) arrayOf(uri) else null)
-        fileCallback = null
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-
-        val root = FrameLayout(this)
-        root.setBackgroundColor(getColor(R.color.bg))
-        web = WebView(this)
-        web.setBackgroundColor(getColor(R.color.bg))
-        root.addView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        setContentView(root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+        engine = Engine(this)
+        engine.keepAwake = { on ->
+            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-
-        web.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = false
-            allowFileAccess = false
-            allowContentAccess = true
-            userAgentString = "$userAgentString HDRPatcherApp/${packageManager.getPackageInfo(packageName, 0).versionName}"
-        }
-        web.addJavascriptInterface(Bridge(this), "HDRBridge")
-        web.webViewClient = Client()
-        web.webChromeClient = Chrome()
-
         shared = sharedUri(intent)
-        if (savedInstanceState == null) web.loadUrl("https://$HOST/index.html")
-        else web.restoreState(savedInstanceState)
+        setContent {
+            AppTheme {
+                App(engine = engine, activity = this, shared = shared, onShared = { shared = null })
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        sharedUri(intent)?.let {
-            shared = it
-            web.evaluateJavascript("window.hdrOpenShared && window.hdrOpenShared()", null)
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        web.saveState(outState)
+        sharedUri(intent)?.let { shared = it }
     }
 
     override fun onDestroy() {
-        web.destroy()
+        engine.destroy()
         super.onDestroy()
-    }
-
-    fun keepAwake(on: Boolean) = runOnUiThread {
-        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    }
-
-    fun sharedName(): String {
-        val uri = shared ?: return ""
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) return it.getString(0) ?: "video.mp4"
-        }
-        return "video.mp4"
     }
 
     private fun sharedUri(intent: Intent?): Uri? {
@@ -113,83 +55,57 @@ class MainActivity : ComponentActivity() {
         return intent.getParcelableExtra(Intent.EXTRA_STREAM)
     }
 
-    private fun serve(path: String): WebResourceResponse {
-        if (path == "shared") {
-            val uri = shared ?: return missing()
-            val type = contentResolver.getType(uri) ?: "video/mp4"
-            val stream = contentResolver.openInputStream(uri) ?: return missing()
-            return WebResourceResponse(type, null, 200, "OK", HEADERS, stream)
-        }
-        return try {
-            val stream = assets.open("www/$path")
-            val type = mime(path)
-            val charset = if (type.startsWith("text/") || type.endsWith("json")) "utf-8" else null
-            WebResourceResponse(type, charset, 200, "OK", HEADERS, stream)
-        } catch (e: IOException) {
-            missing()
-        }
+    suspend fun copyIn(uri: Uri): File = withContext(Dispatchers.IO) {
+        val name = displayName(uri)
+        val file = File(engine.inbox, name)
+        engine.inbox.listFiles()?.forEach { it.delete() }
+        contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { input.copyTo(it, 1 shl 20) }
+        } ?: error("This video couldn't be opened.")
+        file
     }
 
-    private fun missing() =
-        WebResourceResponse("text/plain", "utf-8", 404, "Not Found", HEADERS, ByteArrayInputStream(ByteArray(0)))
-
-    private fun mime(path: String) = when (path.substringAfterLast('.').lowercase()) {
-        "html" -> "text/html"
-        "js", "mjs" -> "text/javascript"
-        "css" -> "text/css"
-        "wasm" -> "application/wasm"
-        "svg" -> "image/svg+xml"
-        "json" -> "application/json"
-        else -> URLConnection.guessContentTypeFromName(path) ?: "application/octet-stream"
+    suspend fun saveToMovies(file: File): String = withContext(Dispatchers.IO) {
+        val folder = "${Environment.DIRECTORY_MOVIES}/HDR Patcher"
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, folder)
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }
+        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = contentResolver.insert(collection, values) ?: error("Saving failed.")
+        try {
+            contentResolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { it.copyTo(out, 1 shl 20) }
+            } ?: error("Saving failed.")
+            values.clear()
+            values.put(MediaStore.Video.Media.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+        } catch (e: Exception) {
+            contentResolver.delete(uri, null, null)
+            throw e
+        }
+        folder
     }
 
-    private inner class Client : WebViewClient() {
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val url = request.url
-            if (url.host != HOST) return null
-            val path = url.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
-            return serve(path)
-        }
-
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            val url = request.url
-            if (url.host == HOST) return false
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, url))
-            } catch (_: ActivityNotFoundException) {
-            }
-            return true
-        }
+    fun share(file: File) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("video/mp4")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, null))
     }
 
-    private inner class Chrome : WebChromeClient() {
-        override fun onShowFileChooser(
-            view: WebView,
-            callback: ValueCallback<Array<Uri>>,
-            params: FileChooserParams,
-        ): Boolean {
-            fileCallback?.onReceiveValue(null)
-            fileCallback = callback
-            val pick = Intent(Intent.ACTION_GET_CONTENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("video/*")
-            return try {
-                picker.launch(Intent.createChooser(pick, null))
-                true
-            } catch (_: ActivityNotFoundException) {
-                fileCallback = null
-                false
-            }
-        }
+    fun openLink(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
-    companion object {
-        const val HOST = "appassets.androidplatform.net"
-        private val HEADERS = mapOf(
-            "Cross-Origin-Opener-Policy" to "same-origin",
-            "Cross-Origin-Embedder-Policy" to "require-corp",
-            "Cross-Origin-Resource-Policy" to "same-origin",
-            "Cache-Control" to "no-cache",
-        )
+    private fun displayName(uri: Uri): String {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0)?.let { name -> return name.replace('/', '_') }
+        }
+        return "video.mp4"
     }
 }

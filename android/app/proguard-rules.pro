@@ -1,3 +1,3 @@
--keepclassmembers class app.hdrpatcher.Bridge {
+-keepclassmembers class app.hdrpatcher.Engine {
     @android.webkit.JavascriptInterface <methods>;
 }

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 import WebKit
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var engine = Engine()
     @State private var players: Players?
     @State private var photo: PhotosPickerItem?
@@ -44,6 +45,9 @@ struct ContentView: View {
             players?.stop()
             players = url.map(Players.init)
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { engine.wake() }
+        }
         .onChange(of: engine.output) { _, url in
             players?.setResult(url)
         }
@@ -82,7 +86,7 @@ struct ContentView: View {
                         ProgressView()
                     }
                 }
-                .aspectRatio(16 / 9, contentMode: .fit)
+                .aspectRatio(max(players?.aspect ?? 16 / 9, 0.75), contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 16))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)

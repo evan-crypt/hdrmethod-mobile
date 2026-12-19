@@ -43,7 +43,8 @@ final class Engine: NSObject {
     var error: String?
 
     let webView: WKWebView
-    private let handler: SchemeHandler
+    private let server = Server()
+    @ObservationIgnored private var base: URL?
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var pending: String?
     @ObservationIgnored private var writer: FileHandle?
@@ -53,10 +54,7 @@ final class Engine: NSObject {
     nonisolated static let outbox = folder("Output")
 
     override init() {
-        let handler = SchemeHandler()
-        self.handler = handler
         let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(handler, forURLScheme: SchemeHandler.scheme)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         config.applicationNameForUserAgent = "Mobile/15E148 HDRPatcherApp/\(version)"
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: config)
@@ -64,7 +62,20 @@ final class Engine: NSObject {
         config.userContentController.addScriptMessageHandler(ReplyProxy(self), contentWorld: .page, name: "engine")
         webView.navigationDelegate = self
         webView.isInspectable = true
-        load()
+        startServer()
+    }
+
+    // Restarts the server if iOS reclaimed its socket while suspended.
+    func wake() {
+        if !server.alive && phase != .converting { startServer() }
+    }
+
+    private func startServer() {
+        server.start { [weak self] url in
+            guard let self else { return }
+            self.base = url
+            self.recover(busy: false)
+        }
     }
 
     var canConvert: Bool {
@@ -78,7 +89,7 @@ final class Engine: NSObject {
         source = url
         sourceName = url.lastPathComponent
         sourceSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
-        handler.input = url
+        server.input = url
         rows = []
         force = false
         clearOutput()
@@ -111,7 +122,7 @@ final class Engine: NSObject {
 
     func reset() {
         cancelIfBusy()
-        handler.input = nil
+        server.input = nil
         if let source { try? FileManager.default.removeItem(at: source) }
         source = nil
         clearOutput()
@@ -135,7 +146,8 @@ final class Engine: NSObject {
 
     private func load() {
         loaded = false
-        webView.load(URLRequest(url: URL(string: "\(SchemeHandler.scheme)://localhost/engine.html")!))
+        guard let base else { return }
+        webView.load(URLRequest(url: base.appendingPathComponent("engine.html")))
     }
 
     private func run(_ script: String) {
@@ -167,7 +179,7 @@ final class Engine: NSObject {
             encoder = message["encoder"] as? Bool ?? false
             outputSize = message["output"] as? String ?? ""
             downscaled = message["downscaled"] as? Bool ?? false
-            phase = .ready
+            if phase != .done { phase = .ready }
         case "progress":
             progress = message["value"] as? Double
         case "begin":
@@ -206,6 +218,26 @@ final class Engine: NSObject {
         return true
     }
 
+    // Reloads the engine and reopens the current video.
+    fileprivate func recover(busy wasBusy: Bool) {
+        let wasConverting = phase == .converting
+        closeWriter(delete: true)
+        UIApplication.shared.isIdleTimerDisabled = false
+        load()
+        guard let source else { return }
+        server.input = source
+        if wasConverting || phase == .loading {
+            phase = .loading
+            status = "Reading video"
+        }
+        run("engine.open(\(json(sourceName)))")
+        if wasConverting {
+            error = wasBusy
+                ? "The converter ran out of memory and stopped. Try a shorter or smaller video."
+                : "The conversion was interrupted. Try again."
+        }
+    }
+
     private func closeWriter(delete: Bool) {
         try? writer?.close()
         writer = nil
@@ -228,19 +260,7 @@ final class Engine: NSObject {
 
 extension Engine: WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        let wasBusy = busy
-        closeWriter(delete: true)
-        UIApplication.shared.isIdleTimerDisabled = false
-        load()
-        if wasBusy {
-            error = "The converter ran out of memory and stopped. Try a shorter or smaller video."
-            phase = rows.isEmpty ? .empty : .ready
-        }
-        if let source, phase == .ready {
-            handler.input = source
-            run("engine.open(\(json(sourceName)))")
-            phase = .loading
-        }
+        recover(busy: busy)
     }
 }
 
