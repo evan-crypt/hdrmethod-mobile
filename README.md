@@ -43,7 +43,7 @@ Open `http://localhost:8000`. On the first visit the page may reload once to ena
 
 ## GitHub Pages deployment
 
-No build command, backend, or GitHub Actions workflow is required. Push the project files with `index.html` at the repository root, then open **Settings → Pages** and choose **Deploy from a branch**, the `main` branch, and `/(root)`.
+No build command or backend is required for the website. Push the project files with `index.html` at the repository root, then open **Settings → Pages** and choose **Deploy from a branch**, the `main` branch, and `/(root)`.
 
 GitHub Pages cannot set COOP/COEP headers, so the service worker provides them. Keep relative asset paths so the worker scope also works under a repository subpath. After deploying, `crossOriginIsolated` should be `true` in the browser console after the first reload.
 
@@ -87,3 +87,15 @@ Output is created as a local Blob and downloaded through a Blob URL. User video 
 ## Third-party code
 
 See [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) for every component, its license and how it is used. In short: Mediabunny (MPL-2.0) and ffmpeg.wasm (MIT) are redistributed unmodified in `js/vendor/`; the FFmpeg/x265 WebAssembly core (GPL-2.0-or-later) is loaded from a public CDN at runtime.
+
+## iOS and Android apps
+
+The same web app ships as native apps. Each shell serves the bundled files from inside the app with the cross-origin isolation headers the encoder needs, and bundles the FFmpeg cores so conversion works offline.
+
+- `ios/` is a SwiftUI app with a `WKWebView` and a custom `app://` scheme handler. The app icon is an Icon Composer (`AppIcon.icon`) Liquid Glass icon. Saving opens the share sheet (Save Video, Files, other apps).
+- `android/` is a Kotlin app with a `WebView` that serves the bundled files on `https://appassets.androidplatform.net`. It uses an adaptive icon with a themed (monochrome) layer. Saved videos go to `Movies/HDR Patcher`, and videos can be shared into the app from other apps.
+- `scripts/sync-web.sh <dest>` copies the web app and the FFmpeg cores into a native project.
+
+Every push to `main` runs `.github/workflows/build.yml`, which builds an unsigned IPA on `macos-26-intel` with the newest Xcode 26 installed and a release APK on Ubuntu, then publishes both to a new GitHub release.
+
+The IPA is unsigned, so install it with AltStore, SideStore, Sideloadly or TrollStore. To sign the APK with your own key (needed for updates to install over older versions), add these repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them the APK is signed with a temporary debug key.

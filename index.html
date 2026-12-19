@@ -2,22 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#09090b">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0c0c0d">
     <meta name="description" content="Convert BT.709 SDR videos to 10-bit HEVC Main 10 HDR10-compatible video locally in your browser.">
     <title>HDR Patcher — Local SDR to HDR10</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./css/style.css">
     <script type="module" src="./js/bootstrap.js"></script>
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="#" aria-label="HDR Patcher home">
-        <span class="brand-mark" aria-hidden="true">H</span>
-        <span>HDR <span class="brand-light">PATCHER</span></span>
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1d1d20"/><rect x="5.1" y="13" width="2.4" height="6" rx="1.2" fill="#8b8b92"/><rect x="8.9" y="9.5" width="2.4" height="9.5" rx="1.2" fill="#b4b4ba"/><rect x="12.7" y="11.5" width="2.4" height="7.5" rx="1.2" fill="#8b8b92"/><rect x="16.5" y="5" width="2.4" height="14" rx="1.2" fill="#f2b544"/></svg>
+        <span>HDR Patcher</span>
       </a>
       <nav class="navigation" aria-label="Main navigation">
-        <a class="nav-active" href="#">Home</a>
-        <a href="https://github.com/spiritwtf/hdrmethod" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/spiritwtf/hdrmethod" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://www.tiktok.com/@spiritownsyou" target="_blank" rel="noreferrer">TikTok</a>
         <a href="https://discord.gg/3CRdpaeNFD" target="_blank" rel="noreferrer">Discord</a>
       </nav>
@@ -25,92 +25,76 @@
 
     <main>
       <section class="hero">
-        <div class="eyebrow"><span class="eyebrow-line"></span> SDR TO HDR10 · IN YOUR BROWSER</div>
-        <h1>Enhance Your<br><span>Video.</span></h1>
-        <p>Transform BT.709 SDR videos into 10-bit HEVC Main 10 HDR10-compatible video.<br class="desktop-break"> Your video stays on your device, from start to finish.</p>
+        <h1>SDR to HDR10</h1>
+        <p>Turn a regular BT.709 video into 10-bit HEVC with BT.2020 and PQ. Everything runs on this device; nothing is uploaded.</p>
       </section>
 
       <section class="workspace" aria-label="Video converter">
         <div class="card upload-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">01</span>
-              <h2>Choose a video</h2>
-            </div>
-            <span class="section-caption">MP4 · MKV · MOV · WEBM</span>
+            <h2>Video</h2>
+            <span class="section-caption">MP4, MOV, MKV, WebM</span>
           </div>
           <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a video or drop it here">
             <input id="file-input" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" hidden>
-            <div class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            <strong id="drop-title">Drop your video here</strong>
-            <span id="drop-subtitle">or browse files from your device</span>
-            <button type="button" class="button button-secondary" id="choose-button">Upload video</button>
-            <span class="upload-footnote">Files are processed locally · No upload limits imposed by a server</span>
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong id="drop-title">Choose a video</strong>
+            <span id="drop-subtitle" class="drop-desktop">or drop a file here</span>
+            <button type="button" class="button button-secondary" id="choose-button">Browse</button>
           </div>
           <div class="file-row hidden" id="file-row">
-            <div class="file-type-icon" aria-hidden="true">VID</div>
+            <svg class="file-type-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m16 10 5-3v10l-5-3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <div class="file-details">
               <strong id="file-name"></strong>
               <span id="file-size"></span>
             </div>
-            <button class="icon-button" id="remove-file" type="button" aria-label="Remove video" title="Remove video">×</button>
+            <button class="icon-button" id="remove-file" type="button" aria-label="Remove video" title="Remove video">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
           </div>
         </div>
 
         <div class="card info-card hidden" id="info-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">02</span>
-              <h2>Video information</h2>
-            </div>
-            <span class="section-caption" id="analysis-status">ANALYZING LOCALLY</span>
+            <h2>Details</h2>
+            <span class="section-caption" id="analysis-status">Analyzing…</span>
           </div>
-          <div class="metadata-grid">
-            <div class="metadata-item"><span>Resolution</span><strong id="meta-resolution">—</strong></div>
-            <div class="metadata-item"><span>Frame rate</span><strong id="meta-fps">—</strong></div>
-            <div class="metadata-item"><span>Duration</span><strong id="meta-duration">—</strong></div>
-            <div class="metadata-item"><span>Video codec</span><strong id="meta-codec">—</strong></div>
-            <div class="metadata-item"><span>Video bitrate</span><strong id="meta-bitrate">—</strong></div>
-            <div class="metadata-item"><span>Color / depth</span><strong id="meta-color">—</strong></div>
-            <div class="metadata-item"><span>Audio</span><strong id="meta-audio">—</strong></div>
-            <div class="metadata-item"><span>Pixel format</span><strong id="meta-pixfmt">—</strong></div>
-          </div>
+          <dl class="metadata-grid">
+            <div class="metadata-item"><dt>Resolution</dt><dd id="meta-resolution">—</dd></div>
+            <div class="metadata-item"><dt>Frame rate</dt><dd id="meta-fps">—</dd></div>
+            <div class="metadata-item"><dt>Duration</dt><dd id="meta-duration">—</dd></div>
+            <div class="metadata-item"><dt>Codec</dt><dd id="meta-codec">—</dd></div>
+            <div class="metadata-item"><dt>Bitrate</dt><dd id="meta-bitrate">—</dd></div>
+            <div class="metadata-item"><dt>Color / depth</dt><dd id="meta-color">—</dd></div>
+            <div class="metadata-item"><dt>Audio</dt><dd id="meta-audio">—</dd></div>
+            <div class="metadata-item"><dt>Pixel format</dt><dd id="meta-pixfmt">—</dd></div>
+          </dl>
           <p class="notice hidden" id="compatibility-notice" role="status"></p>
           <label class="force-option" for="force-process">
             <input id="force-process" type="checkbox">
             <span>
-              <strong>Force processing despite color metadata</strong>
-              <small>Assumes the video is BT.709 SDR. Forcing actual HDR or other color formats can cause incorrect colors and brightness.</small>
+              <strong>Convert anyway</strong>
+              <small>Treats the video as BT.709 SDR regardless of its color tags. Using this on real HDR footage gives wrong colors and brightness.</small>
             </span>
           </label>
         </div>
 
         <div class="card settings-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">03</span>
-              <h2>HDR settings</h2>
-            </div>
-            <span class="setting-value"><span id="intensity-value">50</span><small>%</small></span>
+            <h2>Intensity</h2>
+            <span class="setting-value"><span id="intensity-value">50</span>%</span>
           </div>
           <div class="range-wrap">
-            <div class="range-labels"><span>Subtle</span><span>Balanced</span><span>Bold</span></div>
             <input id="intensity" type="range" min="0" max="100" value="50" aria-label="HDR intensity" aria-valuetext="50 percent">
-            <div class="range-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="range-labels"><span>Subtle</span><span>Bold</span></div>
           </div>
-          <p class="setting-hint">Sets the nominal HDR peak from 100 to 1000 nits. Even at 0%, SDR is converted to 10-bit BT.2020 / PQ.</p>
-          <p class="setting-hint">Encodes with libx265 (multithreaded FFmpeg.wasm) on the CPU. The first visit may reload once.</p>
+          <p class="setting-hint">Sets the nominal peak from 100 to 1000 nits. At 0% the video is still converted to 10-bit BT.2020 / PQ.</p>
         </div>
 
         <div class="card preview-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">04</span>
-              <h2>Before / after</h2>
-            </div>
-            <button id="play-toggle" type="button" class="text-button" disabled><span aria-hidden="true">▶</span> Play preview</button>
+            <h2>Preview</h2>
+            <button id="play-toggle" type="button" class="text-button" disabled><span aria-hidden="true">▶</span> Play video</button>
           </div>
           <div class="compare-frame" id="compare-frame">
             <video id="original-preview" class="compare-video" playsinline preload="metadata"></video>
@@ -118,27 +102,22 @@
               <video id="hdr-preview" class="compare-video" playsinline preload="metadata"></video>
             </div>
             <div class="preview-empty" id="preview-empty">
-              <div class="preview-placeholder-icon" aria-hidden="true">▷</div>
-              <span>Choose a video to preview it here</span>
+              <span>No video selected</span>
             </div>
-            <span class="video-label label-original">ORIGINAL</span>
-            <span class="video-label label-hdr">HDR10 PREVIEW</span>
-            <div class="compare-divider hidden" id="compare-divider" aria-hidden="true"><span>↔</span></div>
+            <span class="video-label label-original">Original</span>
+            <span class="video-label label-hdr">HDR10</span>
+            <div class="compare-divider hidden" id="compare-divider" aria-hidden="true"><span></span></div>
           </div>
           <div class="compare-controls">
-            <label for="compare-range">Comparison</label>
             <input id="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after comparison split" disabled>
-            <span class="compare-note" id="compare-note">Complete a conversion to compare</span>
+            <span class="compare-note" id="compare-note">Convert a video to compare</span>
           </div>
         </div>
 
         <div class="card process-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">05</span>
-              <h2>Convert to 10-bit HDR</h2>
-            </div>
-            <span class="section-caption" id="elapsed-time">00:00</span>
+            <h2>Convert</h2>
+            <span class="section-caption tabular" id="elapsed-time">00:00</span>
           </div>
           <div class="process-status">
             <span class="status-dot" id="status-dot"></span>
@@ -148,51 +127,42 @@
           <div class="progress-track" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
-          <p class="process-message" id="process-message">Conversion runs on your device. Large files need substantial memory and processing time.</p>
+          <p class="process-message" id="process-message">Conversion runs on your device. Large files need plenty of memory and time.</p>
           <div class="action-row">
-            <button id="start-button" type="button" class="button button-primary" disabled>Start 10-bit processing <span aria-hidden="true">→</span></button>
+            <button id="start-button" type="button" class="button button-primary" disabled>Convert to HDR10</button>
             <button id="cancel-button" type="button" class="button button-secondary hidden">Cancel</button>
           </div>
         </div>
 
         <div class="card export-card hidden" id="export-card">
           <div class="section-heading">
-            <div>
-              <span class="step-number">06</span>
-              <h2>Your HDR10-compatible video is ready</h2>
-            </div>
-            <span class="complete-badge"><span>✓</span> COMPLETED</span>
+            <h2>Done</h2>
+            <span class="complete-badge">Verified</span>
           </div>
           <video id="export-preview" class="export-video" controls playsinline></video>
           <div class="export-details">
             <div><strong id="output-name"></strong><span id="output-stats"></span></div>
-            <a id="download-button" class="button button-primary" download="video_HDR.mp4">Download video <span aria-hidden="true">↓</span></a>
+            <a id="download-button" class="button button-primary" download="video_HDR.mp4">Save video</a>
           </div>
-          <p class="setting-hint">Verified 10-bit HEVC Main 10 · BT.2020 · SMPTE ST 2084 (PQ). Mastering-display metadata is not synthesized; an 8-bit source has no extra source detail to recover.</p>
+          <p class="setting-hint">10-bit HEVC Main 10 · BT.2020 · SMPTE ST 2084 (PQ). Mastering-display metadata is not added, and an 8-bit source has no extra detail to recover.</p>
         </div>
       </section>
     </main>
 
     <footer>
-      <div class="footer-main">
-        <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">H</span><span>HDR <span class="brand-light">PATCHER</span></span></a>
-        <p>Your videos never leave your device.</p>
-        <span>100% Local Processing · Powered by FFmpeg.wasm</span>
-      </div>
-      <div class="footer-bottom">
-        <span>Video files are read and processed only in this browser tab.</span>
-        <a href="https://github.com/spiritwtf/hdrmethod" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-      </div>
+      <span>Videos never leave your device. Powered by FFmpeg.wasm and x265.</span>
+      <a href="https://github.com/spiritwtf/hdrmethod" target="_blank" rel="noreferrer">Source on GitHub</a>
     </footer>
     <div class="support-overlay hidden" id="support-dialog" role="dialog" aria-modal="true" aria-labelledby="support-title" tabindex="-1">
       <div class="support-dialog">
-        <button class="support-dialog-close" id="support-dialog-close" type="button" aria-label="Close">×</button>
-        <span class="support-dialog-eyebrow">THANK YOU FOR CONVERTING</span>
+        <button class="support-dialog-close" id="support-dialog-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
         <h2 id="support-title">Support the creator</h2>
-        <p>Enjoying HDR Patcher? Follow along on TikTok or join the Discord community. Your support means a lot!</p>
+        <p>If HDR Patcher helped, follow along on TikTok or join the Discord.</p>
         <div class="support-dialog-links">
-          <a class="button button-primary" href="https://www.tiktok.com/@spiritownsyou" target="_blank" rel="noreferrer">Follow on TikTok <span aria-hidden="true">↗</span></a>
-          <a class="button button-secondary" href="https://discord.gg/3CRdpaeNFD" target="_blank" rel="noreferrer">Join Discord <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary" href="https://www.tiktok.com/@spiritownsyou" target="_blank" rel="noreferrer">TikTok</a>
+          <a class="button button-secondary" href="https://discord.gg/3CRdpaeNFD" target="_blank" rel="noreferrer">Discord</a>
         </div>
       </div>
     </div>

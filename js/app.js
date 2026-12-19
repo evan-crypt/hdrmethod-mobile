@@ -1,6 +1,7 @@
 import { canUseMultithreadCore, terminateFFmpeg } from "./ffmpeg.js";
 import { analyzeVideo } from "./video-analyzer.js";
 import { processHDR10FFmpeg } from "./hdr-processor.js";
+import { IN_APP, IS_ANDROID_APP, keepAwake, saveToDevice } from "./native.js";
 import { MAX_FFMPEG_INPUT_BYTES, getHDR10OutputDimensions, isCancelError } from "./hdr-common.js";
 import {
   formatBytes,
@@ -66,6 +67,8 @@ const state = {
   metadata: null,
   sourceUrl: null,
   outputUrl: null,
+  outputBlob: null,
+  saving: false,
   busy: false,
   generation: 0,
   startedAt: null,
@@ -76,8 +79,9 @@ const state = {
   supportDialogPreviousFocus: null,
 };
 
-function showToast(message) {
+function showToast(message, kind = "error") {
   elements.toast.textContent = message;
+  elements.toast.classList.toggle("error", kind === "error");
   elements.toast.classList.remove("hidden");
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => elements.toast.classList.add("hidden"), 7000);
@@ -130,6 +134,7 @@ function updateElapsed() {
 
 function setBusy(busy) {
   state.busy = busy;
+  keepAwake(busy);
   elements.startButton.disabled = busy || !isConvertible();
   elements.chooseButton.disabled = busy;
   elements.removeFile.disabled = busy;
@@ -172,6 +177,7 @@ function encoderAvailable() {
 function clearOutput() {
   if (state.outputUrl) URL.revokeObjectURL(state.outputUrl);
   state.outputUrl = null;
+  state.outputBlob = null;
   elements.exportPreview.removeAttribute("src");
   elements.exportPreview.load();
   elements.downloadButton.removeAttribute("href");
@@ -182,7 +188,7 @@ function renderMetadata(metadata) {
   Object.entries(metadata.display).forEach(([key, value]) => {
     if (metadataElements[key]) metadataElements[key].textContent = value;
   });
-  elements.analysisStatus.textContent = "ANALYSIS COMPLETE";
+  elements.analysisStatus.textContent = "Analyzed";
   updateCompatibilityState();
 }
 
@@ -235,7 +241,9 @@ function updateCompatibilityState() {
       elements.processMessage.textContent = "The video dimensions could not be read from this file.";
     } else if (!canEncode) {
       setStatus("Browser not supported");
-      elements.processMessage.textContent = "Open this page in Chrome, Edge or Safari (not inside another app) to convert.";
+      elements.processMessage.textContent = IN_APP
+        ? "This device's web engine can't run the multithreaded encoder. Update the system WebView or iOS and try again."
+        : "Open this page in Chrome, Edge or Safari (not inside another app) to convert.";
     } else {
       setStatus("Unsupported input");
       elements.processMessage.textContent = "This video is already HDR. Enable force processing to convert it anyway.";
@@ -266,6 +274,7 @@ function clearFileState() {
   state.metadata = null;
   elements.fileInput.value = "";
   elements.fileRow.classList.add("hidden");
+  elements.dropzone.classList.remove("hidden");
   elements.infoCard.classList.add("hidden");
   elements.originalPreview.removeAttribute("src");
   elements.hdrPreview.removeAttribute("src");
@@ -274,7 +283,7 @@ function clearFileState() {
   elements.previewEmpty.classList.remove("hidden");
   elements.playToggle.disabled = true;
   elements.compareRange.disabled = true;
-  elements.compareNote.textContent = "Complete a conversion to compare";
+  elements.compareNote.textContent = "Convert a video to compare";
   elements.compareDivider.classList.add("hidden");
   elements.compareOverlay.style.clipPath = "inset(0 0 0 50%)";
   clearOutput();
@@ -282,7 +291,7 @@ function clearFileState() {
   elements.startButton.disabled = true;
   clearIndeterminateProgress();
   setStatus("Ready when you are");
-  elements.processMessage.textContent = "Conversion runs on your device. Large files need substantial memory and processing time.";
+  elements.processMessage.textContent = "Conversion runs on your device. Large files need plenty of memory and time.";
   elements.elapsedTime.textContent = "00:00";
 }
 
@@ -307,8 +316,9 @@ async function selectFile(file) {
   elements.fileName.textContent = file.name;
   elements.fileSize.textContent = formatBytes(file.size);
   elements.fileRow.classList.remove("hidden");
+  elements.dropzone.classList.add("hidden");
   elements.infoCard.classList.remove("hidden");
-  elements.analysisStatus.textContent = "ANALYZING LOCALLY";
+  elements.analysisStatus.textContent = "Analyzing…";
   elements.originalPreview.src = state.sourceUrl;
   elements.previewEmpty.classList.add("hidden");
   elements.playToggle.disabled = false;
@@ -338,7 +348,7 @@ async function selectFile(file) {
     clearIndeterminateProgress();
   } catch (error) {
     if (generation !== state.generation) return;
-    elements.analysisStatus.textContent = "ANALYSIS FAILED";
+    elements.analysisStatus.textContent = "Failed";
     elements.compatibilityNotice.textContent = error.message;
     elements.compatibilityNotice.classList.remove("hidden");
     elements.startButton.disabled = true;
@@ -377,6 +387,26 @@ async function convert({ file, metadata, intensity, forceColorMetadata, signal, 
   });
 }
 
+async function saveOutput(event) {
+  if (!IS_ANDROID_APP || !state.outputBlob) return;
+  event.preventDefault();
+  if (state.saving) return;
+  state.saving = true;
+  const button = elements.downloadButton;
+  const label = button.textContent;
+  try {
+    const place = await saveToDevice(state.outputBlob, button.download, (part) => {
+      button.textContent = `Saving ${Math.round(part * 100)}%`;
+    });
+    showToast(`Saved to ${place}`, "info");
+  } catch (error) {
+    showToast(error?.message || String(error));
+  } finally {
+    button.textContent = label;
+    state.saving = false;
+  }
+}
+
 async function startProcessing() {
   if (state.busy || !isConvertible()) return;
   const generation = ++state.generation;
@@ -402,7 +432,8 @@ async function startProcessing() {
     });
     if (generation !== state.generation) return;
     setStatus("Finalizing output", "active");
-    state.outputUrl = URL.createObjectURL(new Blob([output], { type: "video/mp4" }));
+    state.outputBlob = new Blob([output], { type: "video/mp4" });
+    state.outputUrl = URL.createObjectURL(state.outputBlob);
     const outputFilename = `${safeOutputBaseName(file.name)}_HDR10.mp4`;
     elements.exportPreview.src = state.outputUrl;
     elements.outputName.textContent = outputFilename;
@@ -416,7 +447,7 @@ async function startProcessing() {
     elements.hdrPreview.load();
     elements.compareRange.disabled = false;
     elements.compareDivider.classList.remove("hidden");
-    elements.compareNote.textContent = "Drag to compare original and HDR10-compatible video";
+    elements.compareNote.textContent = "Drag to compare";
     elements.playToggle.innerHTML = '<span aria-hidden="true">▶</span> Play preview';
     clearIndeterminateProgress();
     setProgress(100);
@@ -461,7 +492,7 @@ function updateIntensity() {
   const value = Number(elements.intensity.value);
   elements.intensityValue.textContent = String(value);
   elements.intensity.setAttribute("aria-valuetext", `${value} percent`);
-  elements.intensity.style.background = `linear-gradient(90deg, var(--accent) 0%, var(--accent) ${value}%, #303038 ${value}%, #303038 100%)`;
+  elements.intensity.style.backgroundImage = `linear-gradient(90deg, var(--accent) ${value}%, var(--track) ${value}%)`;
 }
 
 function updateComparison() {
@@ -515,6 +546,7 @@ elements.removeFile.addEventListener("click", () => {
   clearFileState();
 });
 elements.startButton.addEventListener("click", startProcessing);
+elements.downloadButton.addEventListener("click", saveOutput);
 elements.cancelButton.addEventListener("click", cancelProcessing);
 elements.supportDialogClose.addEventListener("click", closeSupportDialog);
 elements.supportDialog.addEventListener("click", (event) => {
@@ -588,3 +620,23 @@ window.addEventListener("beforeunload", () => {
 
 updateIntensity();
 updateComparison();
+
+// Videos shared to the Android app from other apps.
+async function openShared() {
+  const name = globalThis.HDRBridge?.sharedName?.();
+  if (!name || state.busy) return;
+  try {
+    const response = await fetch(`./shared?t=${Date.now()}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    selectFile(new File([blob], name, { type: blob.type || "video/mp4" }));
+  } catch (error) {
+    console.error("Opening the shared video failed.", error);
+    showToast("The shared video could not be opened.");
+  }
+}
+
+if (IS_ANDROID_APP) {
+  globalThis.hdrOpenShared = openShared;
+  openShared();
+}

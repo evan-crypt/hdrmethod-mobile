@@ -1,0 +1,4 @@
+build/
+HDRPatcher/www/
+*.xcodeproj/project.xcworkspace/
+*.xcodeproj/xcuserdata/

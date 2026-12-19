@@ -8,9 +8,15 @@
 // large core files come from a CDN, with a second CDN as backup.
 
 import { FFmpeg } from "./vendor/ffmpeg/index.js";
+import { IN_APP } from "./native.js";
 
 const CORE_VERSION = "0.12.10";
-const CDN_BASES = ["https://cdn.jsdelivr.net/npm", "https://unpkg.com"];
+// The apps bundle the core files, so they try the local copy first.
+const CDN_BASES = [
+  ...(IN_APP ? [new URL("./vendor/core", import.meta.url).href] : []),
+  "https://cdn.jsdelivr.net/npm",
+  "https://unpkg.com",
+];
 const CORE_FILES = {
   mt: [
     { name: "ffmpeg-core.js", type: "text/javascript" },
@@ -49,7 +55,7 @@ export class EncoderUnavailableError extends Error {
 // is still fine for probing files.
 export function canUseMultithreadCore() {
   return !multithreadFailed
-    && globalThis.crossOriginIsolated === true
+    && (globalThis.crossOriginIsolated === true || IN_APP)
     && typeof SharedArrayBuffer !== "undefined";
 }
 
@@ -57,11 +63,13 @@ export function getFFmpegMode() {
   return activeMode;
 }
 
-async function fetchAsBlobURL(path, type, onBytes) {
+async function fetchAsBlobURL(pkg, name, type, onBytes) {
   let lastError = null;
   for (const base of CDN_BASES) {
     try {
-      const response = await fetch(`${base}/${path}`, { mode: "cors", credentials: "omit" });
+      const local = base.startsWith(location.origin);
+      const url = local ? `${base}/${pkg}/${name}` : `${base}/@ffmpeg/${pkg}@${CORE_VERSION}/dist/esm/${name}`;
+      const response = await fetch(url, local ? {} : { mode: "cors", credentials: "omit" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       let blob;
       if (response.body && typeof response.body.getReader === "function") {
@@ -82,7 +90,7 @@ async function fetchAsBlobURL(path, type, onBytes) {
       return URL.createObjectURL(blob);
     } catch (error) {
       lastError = error;
-      console.warn(`Could not download ${path} from ${base}.`, error);
+      console.warn(`Could not download ${pkg}/${name} from ${base}.`, error);
     }
   }
   throw new Error(`Could not download the conversion engine (${lastError?.message || "network error"}).`);
@@ -100,13 +108,15 @@ async function loadCore(mode, version, onStatus) {
     lastReport = now;
     const megabytes = (downloaded / 1048576).toFixed(1);
     const percent = Math.min(99, Math.round((downloaded / APPROXIMATE_CORE_BYTES) * 100));
-    onStatus?.(`Downloading the conversion engine (${megabytes} MB, ${percent}%). This happens once; later visits use the browser cache.`);
+    onStatus?.(IN_APP
+      ? `Loading the conversion engine (${percent}%)`
+      : `Downloading the conversion engine (${megabytes} MB, ${percent}%). This happens once; later visits use the browser cache.`);
   };
 
   let ffmpeg = null;
   try {
     const urls = await Promise.all(CORE_FILES[mode].map(async (file) => {
-      const url = await fetchAsBlobURL(`@ffmpeg/${pkg}@${CORE_VERSION}/dist/esm/${file.name}`, file.type, report);
+      const url = await fetchAsBlobURL(pkg, file.name, file.type, report);
       blobUrls.push(url);
       return url;
     }));
