@@ -435,7 +435,6 @@ private fun warning(engine: Engine): String? {
     val parts = buildList {
         if (!engine.encoder) add("This phone's WebView can't run the multithreaded encoder. Update Android System WebView from the Play Store and try again.")
         if (!engine.dimensionsOk) add("The video's size couldn't be read, so it can't be converted.")
-        if (engine.inferred && engine.sdr) add("Some color tags are missing, so the video is treated as BT.709 SDR.")
         if (engine.downscaled) add("Larger than 1080p, so it will be scaled to ${engine.outputSize}.")
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")

@@ -32,6 +32,12 @@ function toBase64(blob) {
   });
 }
 
+// Untagged SD/HD video is BT.709 by convention.
+function color() {
+  const depth = metadata.bitDepth ? `${metadata.bitDepth}-bit` : "8-bit";
+  return `BT.709 (untagged) · ${depth}`;
+}
+
 function describe() {
   const d = metadata.display;
   const dimensionsOk = Number.isFinite(metadata.width) && metadata.width >= 16
@@ -45,12 +51,11 @@ function describe() {
       ["Duration", d.duration],
       ["Codec", d.codec],
       ["Bitrate", d.bitrate],
-      ["Color", d.color],
+      ["Color", metadata.colorMetadataInferred ? color() : d.color],
       ["Pixel format", d.pixfmt],
       ["Audio", d.audio],
     ],
     sdr: Boolean(metadata.isSDR),
-    inferred: Boolean(metadata.colorMetadataInferred),
     dimensionsOk,
     encoder: canUseMultithreadCore(),
     output: out ? `${out.width} × ${out.height}` : "",

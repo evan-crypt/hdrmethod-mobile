@@ -211,10 +211,6 @@ function updateCompatibilityState() {
     elements.compatibilityNotice.textContent =
       "This video is already HDR (PQ, HLG or 10-bit BT.2020). Enable force processing only if you know the source is SDR.";
     elements.compatibilityNotice.classList.remove("hidden");
-  } else if (metadata.colorMetadataInferred) {
-    elements.compatibilityNotice.textContent =
-      "Some color tags are missing from this file (common for screen recordings and edited exports). It will be treated as standard BT.709 SDR.";
-    elements.compatibilityNotice.classList.remove("hidden");
   }
   if (hasSupportedDimensions(metadata)) {
     const outputDimensions = getHDR10OutputDimensions(metadata);

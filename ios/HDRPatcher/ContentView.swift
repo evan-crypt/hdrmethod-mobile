@@ -175,7 +175,6 @@ struct ContentView: View {
             parts.append("This device's web engine can't run the multithreaded encoder. Update iOS and try again.")
         }
         if !engine.dimensionsOk { parts.append("The video's size couldn't be read, so it can't be converted.") }
-        if engine.inferred && engine.sdr { parts.append("Some color tags are missing, so the video is treated as BT.709 SDR.") }
         if engine.downscaled { parts.append("Larger than 1080p, so it will be scaled to \(engine.outputSize).") }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }

@@ -28,7 +28,6 @@ final class Engine: NSObject {
     var sourceSize: Int64 = 0
     var rows: [Row] = []
     var sdr = true
-    var inferred = false
     var dimensionsOk = true
     var encoder = true
     var outputSize = ""
@@ -174,7 +173,6 @@ final class Engine: NSObject {
             let pairs = message["rows"] as? [[String]] ?? []
             rows = pairs.compactMap { $0.count == 2 ? Row(label: $0[0], value: $0[1]) : nil }
             sdr = message["sdr"] as? Bool ?? true
-            inferred = message["inferred"] as? Bool ?? false
             dimensionsOk = message["dimensionsOk"] as? Bool ?? false
             encoder = message["encoder"] as? Bool ?? false
             outputSize = message["output"] as? String ?? ""

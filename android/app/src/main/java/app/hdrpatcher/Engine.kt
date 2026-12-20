@@ -38,7 +38,6 @@ class Engine(private val context: Context) {
     var source by mutableStateOf<File?>(null)
     var rows by mutableStateOf(emptyList<Row>())
     var sdr by mutableStateOf(true)
-    var inferred by mutableStateOf(false)
     var dimensionsOk by mutableStateOf(true)
     var encoder by mutableStateOf(true)
     var outputSize by mutableStateOf("")
@@ -220,7 +219,6 @@ class Engine(private val context: Context) {
                     Row(pair.getString(0), pair.getString(1))
                 }
                 sdr = message.optBoolean("sdr", true)
-                inferred = message.optBoolean("inferred")
                 dimensionsOk = message.optBoolean("dimensionsOk")
                 encoder = message.optBoolean("encoder")
                 outputSize = message.optString("output")
